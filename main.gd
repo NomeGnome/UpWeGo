@@ -1,3 +1,4 @@
+
 extends Control
 
 var current_leaf = 0
@@ -5,7 +6,10 @@ var task_name = ""
 var remaining_seconds = 0
 var current_progress = 0
 
-@onready var cat_start_position = $Cat.position
+@onready var cat = $CatAnimated
+@onready var flower = $FlowerAnimated
+@onready var cat_start_position = $CatAnimated.position
+
 
 func _ready():
 	$WelcomePanel.show()
@@ -15,10 +19,24 @@ func _ready():
 	$ProgressPanel.hide()
 	$NextSessionPanel.hide()
 	$CelebrationPanel.hide()
-	$Flower.hide()
+
+	# Start cat idle animation
+	cat.show()
+	cat.z_index = 1
+	cat.play("idle")
+
+	# Start with closed flower bud
+	flower.show()
+	flower.z_index = 0
+	flower.animation = "bloom"
+	flower.stop()
+	flower.frame = 0
+
 	$Sun.hide()
 	$Confetti.emitting = false
+	$Confetti.hide()
 
+	# Connect buttons and timer
 	$WelcomePanel/StartButton.pressed.connect(start_task)
 	$TaskPanel/ContinueButton.pressed.connect(setup_timer)
 	$TimerSetupPanel/StartTimerButton.pressed.connect(start_timer)
@@ -27,10 +45,14 @@ func _ready():
 	$NextSessionPanel/ContinueWorkingButton.pressed.connect(continue_working)
 	$CelebrationPanel/NewTaskButton.pressed.connect(new_task)
 
+
+# CLOUD MOVEMENT
+
 func _process(delta):
 	move_cloud($Cloud1, 8, delta)
 	move_cloud($Cloud2, 12, delta)
 	move_cloud($Cloud3, 6, delta)
+
 
 func move_cloud(cloud, speed, delta):
 	cloud.position.x += speed * delta
@@ -38,9 +60,13 @@ func move_cloud(cloud, speed, delta):
 	if cloud.position.x > 480:
 		cloud.position.x = -cloud.size.x
 
+
+# TASK SETUP
+
 func start_task():
 	$WelcomePanel.hide()
 	$TaskPanel.show()
+
 
 func setup_timer():
 	task_name = $TaskPanel/TaskInput.text.strip_edges()
@@ -50,6 +76,9 @@ func setup_timer():
 
 	$TaskPanel.hide()
 	$TimerSetupPanel.show()
+
+
+# FOCUS TIMER
 
 func start_timer():
 	remaining_seconds = int($TimerSetupPanel/MinutesInput.value) * 60
@@ -62,6 +91,7 @@ func start_timer():
 	update_countdown()
 	$FocusTimer.start()
 
+
 func countdown():
 	remaining_seconds -= 1
 	update_countdown()
@@ -73,11 +103,15 @@ func countdown():
 		$ProgressPanel/ProgressInput.value = current_progress
 		$ProgressPanel.show()
 
+
 func update_countdown():
 	var minutes = int(remaining_seconds / 60.0)
 	var seconds = remaining_seconds % 60
 
 	$FocusPanel/CountdownLabel.text = "%02d:%02d" % [minutes, seconds]
+
+
+# TASK PROGRESS
 
 func confirm_progress():
 	current_progress = int($ProgressPanel/ProgressInput.value)
@@ -90,11 +124,15 @@ func confirm_progress():
 		$NextSessionPanel/CompletionLabel.text = "You're %d%% complete!" % current_progress
 		$NextSessionPanel.show()
 	else:
-		celebrate()
+		await celebrate()
+
 
 func continue_working():
 	$NextSessionPanel.hide()
 	$TimerSetupPanel.show()
+
+
+# CAT CLIMBING ANIMATION
 
 func climb_to_progress(percent):
 	var target_leaf = int(percent / 10.0)
@@ -103,76 +141,116 @@ func climb_to_progress(percent):
 		current_leaf += 1
 		await jump_to_leaf(current_leaf)
 
+
 func jump_to_leaf(leaf_number):
 	var leaf = get_node("Leaf" + str(leaf_number))
 
-	var target = leaf.position + Vector2(37, -36)
+	# Position the cat above the leaf
+	var target = leaf.position + Vector2(37, -82)
 
-	var peak = ($Cat.position + target) / 2
-	peak.y = target.y - 50
+	# Move the cat slightly right on the final leaf
+	# so it does not overlap the flower too much
+	if leaf_number == 10:
+		target.x += 15
+
+	await fly_to(target)
+
+
+func fly_to(target):
+	# Choose flying direction
+	if target.x > cat.position.x:
+		cat.play("fly_right")
+	elif target.x < cat.position.x:
+		cat.play("fly_left")
+	else:
+		cat.play("fly_right")
+
+	# Create an arched flying movement
+	var peak = (cat.position + target) / 2
+	peak.y = min(cat.position.y, target.y) - 30
 
 	var tween = create_tween()
 
-	tween.tween_property($Cat, "position", peak, 0.3)
-	tween.tween_property($Cat, "position", target, 0.3)
+	tween.tween_property(cat, "position", peak, 0.3)
+	tween.tween_property(cat, "position", target, 0.3)
 
 	await tween.finished
 
+	# Return to standing and blinking
+	cat.play("idle")
+
+
+# CELEBRATION
+
 func celebrate():
-	# Make the flower bloom
-	$Flower.scale = Vector2(0, 0)
-	$Flower.show()
+	# Bloom the flower
+	flower.stop()
+	flower.frame = 0
+	flower.play("bloom")
 
-	var flower_tween = create_tween()
-	flower_tween.tween_property($Flower, "scale", Vector2.ONE, 1.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-	# Make the sun gradually appear
+	# Gradually reveal the sun
 	$Sun.modulate.a = 0
-	$Sun.scale = Vector2(0.8, 0.8)
 	$Sun.show()
 
 	var sun_tween = create_tween()
-	sun_tween.set_parallel(true)
 	sun_tween.tween_property($Sun, "modulate:a", 1.0, 1.5)
-	sun_tween.tween_property($Sun, "scale", Vector2.ONE, 1.5)
 
-	await flower_tween.finished
+	await flower.animation_finished
 
 	# Release confetti
 	$Confetti.show()
 	$Confetti.restart()
 	$Confetti.emitting = true
 
-	# Make the cat celebrate
-	var original_position = $Cat.position
+	# Make the cat celebrate with two little jumps
+	var original_position = cat.position
 	var cat_tween = create_tween()
 
 	for i in range(2):
-		cat_tween.tween_property($Cat, "position", original_position + Vector2(0, -25), 0.25)
-		cat_tween.tween_property($Cat, "position", original_position, 0.25)
+		cat_tween.tween_property(cat, "position", original_position + Vector2(0, -25), 0.25)
+		cat_tween.tween_property(cat, "position", original_position, 0.25)
 
 	await cat_tween.finished
 
+	cat.play("idle")
+
 	$CelebrationPanel.show()
 
+
+# RESET AND RETURN TO GROUND
+
 func new_task():
+	$CelebrationPanel.hide()
+	$Confetti.emitting = false
+	$Confetti.hide()
+
+	# Fly back down through the leaves
+	while current_leaf > 1:
+		current_leaf -= 1
+		await jump_to_leaf(current_leaf)
+
+	# Fly back to the original ground position
+	await fly_to(cat_start_position)
+
+	# Reset task variables
 	current_leaf = 0
 	current_progress = 0
 	task_name = ""
 	remaining_seconds = 0
 
-	$Cat.position = cat_start_position
-
+	# Reset timer and inputs
 	$FocusTimer.stop()
 	$TaskPanel/TaskInput.text = ""
 	$ProgressPanel/ProgressInput.min_value = 0
 	$ProgressPanel/ProgressInput.value = 0
 	$TimerSetupPanel/MinutesInput.value = 25
 
-	$Flower.hide()
-	$Sun.hide()
-	$Confetti.emitting = false
-	$Confetti.hide()
-	$CelebrationPanel.hide()
+	# Reset flower to closed bud
+	flower.stop()
+	flower.frame = 0
 
+	# Hide sun
+	$Sun.hide()
+
+	# Begin a new task
 	$TaskPanel.show()

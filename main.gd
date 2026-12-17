@@ -19,6 +19,8 @@ func _ready():
 	$ProgressPanel.hide()
 	$NextSessionPanel.hide()
 	$CelebrationPanel.hide()
+	$MuteButton.toggled.connect(toggle_mute)
+	$BackgroundMusic.finished.connect($BackgroundMusic.play)
 
 	# Start cat idle animation
 	cat.show()
@@ -45,6 +47,12 @@ func _ready():
 	$NextSessionPanel/ContinueWorkingButton.pressed.connect(continue_working)
 	$CelebrationPanel/NewTaskButton.pressed.connect(new_task)
 
+	$WelcomePanel/StartButton.pressed.connect($ClickSound.play)
+	$TaskPanel/ContinueButton.pressed.connect($ClickSound.play)
+	$TimerSetupPanel/StartTimerButton.pressed.connect($ClickSound.play)
+	$ProgressPanel/ConfirmProgressButton.pressed.connect($ClickSound.play)
+	$NextSessionPanel/ContinueWorkingButton.pressed.connect($ClickSound.play)
+	$CelebrationPanel/NewTaskButton.pressed.connect($ClickSound.play)
 
 # CLOUD MOVEMENT
 
@@ -98,6 +106,7 @@ func countdown():
 
 	if remaining_seconds <= 0:
 		$FocusTimer.stop()
+		play_alarm()
 		$FocusPanel.hide()
 		$ProgressPanel/ProgressInput.min_value = current_progress
 		$ProgressPanel/ProgressInput.value = current_progress
@@ -121,7 +130,7 @@ func confirm_progress():
 	await climb_to_progress(current_progress)
 
 	if current_progress < 100:
-		$NextSessionPanel/CompletionLabel.text = "You're %d%% complete!" % current_progress
+		$NextSessionPanel/CompletionLabel.text = "You're %d%% complete" % current_progress
 		$NextSessionPanel.show()
 	else:
 		await celebrate()
@@ -144,14 +153,12 @@ func climb_to_progress(percent):
 
 func jump_to_leaf(leaf_number):
 	var leaf = get_node("Leaf" + str(leaf_number))
-
-	# Position the cat above the leaf
 	var target = leaf.position + Vector2(37, -82)
 
-	# Move the cat slightly right on the final leaf
-	# so it does not overlap the flower too much
-	if leaf_number == 10:
+	if leaf.position.x < 180:
 		target.x += 15
+	else:
+		target.x += 5
 
 	await fly_to(target)
 
@@ -196,6 +203,7 @@ func celebrate():
 	sun_tween.tween_property($Sun, "modulate:a", 1.0, 1.5)
 
 	await flower.animation_finished
+	play_victory()
 
 	# Release confetti
 	$Confetti.show()
@@ -254,3 +262,28 @@ func new_task():
 
 	# Begin a new task
 	$TaskPanel.show()
+	
+func toggle_mute(is_muted):
+	AudioServer.set_bus_mute(0, is_muted)
+	
+func play_alarm():
+	var fade = create_tween()
+	fade.tween_property($BackgroundMusic, "volume_db", -60.0, 0.3)
+	await fade.finished
+
+	$TimerEndSound.play()
+	await $TimerEndSound.finished
+
+	var resume = create_tween()
+	resume.tween_property($BackgroundMusic, "volume_db", -20.0, 1.0)
+
+func play_victory():
+	var fade = create_tween()
+	fade.tween_property($BackgroundMusic, "volume_db", -60.0, 0.3)
+	await fade.finished
+
+	$VictorySound.play()
+	await $VictorySound.finished
+
+	var resume = create_tween()
+	resume.tween_property($BackgroundMusic, "volume_db", -20.0, 1.0)

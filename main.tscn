@@ -25,8 +25,8 @@
 [ext_resource type="Texture2D" uid="uid://00r2ia5pkibu" path="res://assets/bloom_5.png" id="19_qsp4k"]
 [ext_resource type="AudioStream" uid="uid://bivo4nu7ana6h" path="res://assets/sounds/click1.ogg" id="24_1u8w0"]
 [ext_resource type="AudioStream" uid="uid://cav8bb08mlp6a" path="res://assets/sounds/bell.mp3" id="25_0odxb"]
-[ext_resource type="Texture2D" uid="uid://dcgurp3groy1" path="res://assets/ui/soundOn.png" id="26_a6jrf"]
-[ext_resource type="Texture2D" uid="uid://ol7t5m7ix2i" path="res://assets/ui/soundOff.png" id="27_xuqvo"]
+[ext_resource type="Texture2D" uid="uid://drcjunkhsc2bw" path="res://assets/ui/soundOn.png" id="26_a6jrf"]
+[ext_resource type="Texture2D" uid="uid://3k5f13trikux" path="res://assets/ui/soundOff.png" id="27_xuqvo"]
 [ext_resource type="AudioStream" uid="uid://rk83lgqlni56" path="res://assets/sounds/background_music.mp3" id="28_xuqvo"]
 [ext_resource type="AudioStream" uid="uid://dd4vrv3pc6jmr" path="res://assets/sounds/VictoryJingle.mp3" id="29_qsp4k"]
 

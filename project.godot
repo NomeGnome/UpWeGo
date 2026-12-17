@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="Up We Go!"
+run/main_scene="uid://cy5ael4e3fn3e"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 boot_splash/bg_color=Color(0.9882353, 0.9607843, 0.9254902, 1)
 boot_splash/image="uid://d4eg6yc8ms3hs"
@@ -21,7 +22,6 @@ config/icon="uid://be61non3u5wcl"
 window/size/viewport_width=480
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
 
 [gui]
 
@@ -41,3 +41,4 @@ rendering_device/driver.windows="d3d12"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 lights_and_shadows/multi_bounce_occlusion/enabled=true
+environment/defaults/default_clear_color=Color(0.972549, 0.94509804, 0.9137255, 1)

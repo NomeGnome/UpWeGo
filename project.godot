@@ -14,7 +14,7 @@ config/name="Up We Go!"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 boot_splash/bg_color=Color(0.9882353, 0.9607843, 0.9254902, 1)
 boot_splash/image="uid://d4eg6yc8ms3hs"
-config/icon="uid://o78xjcg111an"
+config/icon="uid://be61non3u5wcl"
 
 [display]
 
